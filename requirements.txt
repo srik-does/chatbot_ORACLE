@@ -1,11 +1,12 @@
-# Oracle RAG chatbot — dependencies (tested with Python 3.9.6)
-# Embeddings run on fastembed (ONNX) instead of PyTorch, so this installs
-# fast and fits the free Streamlit Community Cloud tier.
+# Oracle RAG chatbot — dependencies
+# NOTE: On Streamlit Community Cloud, set the Python version to 3.12 under
+# "Advanced settings" (it otherwise defaults to a very new Python that lacks
+# wheels for some of these packages). Works on Python 3.9–3.12.
 
 streamlit==1.39.0            # web UI
 groq==0.13.0                 # Groq LLM client (generation)
 fastembed==0.7.3             # local ONNX embeddings — no PyTorch, low memory
-numpy==1.26.4                # vector math / similarity search
+numpy>=1.26,<3               # vector math (range so it resolves across Python versions)
 pypdf>=6.2.0                 # PDF text extraction
 beautifulsoup4==4.12.3       # HTML parsing for web links
 requests>=2.32.5             # fetching web pages
