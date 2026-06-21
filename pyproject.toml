@@ -1,0 +1,24 @@
+# Tooling configuration for Oracle. No build system — this file only
+# configures the linters/type-checkers/security scanners run by the
+# pre-commit hooks and CI.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Correctness + import hygiene + common bug classes.
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]  # long lines tolerated in prose-heavy strings
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app.py", "utils"]
+ignore_missing_imports = true   # third-party RAG libs ship no stubs
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+
+[tool.bandit]
+# Skip assert_used in any future tests; scan app code only.
+exclude_dirs = ["data", "screenshots", ".streamlit"]

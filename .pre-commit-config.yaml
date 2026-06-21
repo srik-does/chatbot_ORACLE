@@ -1,0 +1,95 @@
+# Pre-commit & pre-push hooks for Oracle (Streamlit RAG chatbot, Python).
+#
+# One-time setup (per clone):
+#   pip install -r requirements-dev.txt    # dev tooling (or rely on hook envs)
+#   pip install pre-commit                 # or: uv tool install pre-commit
+#   pre-commit install                     # pre-commit stage
+#   pre-commit install --hook-type pre-push
+#
+# Fast checks (format, lint, type-check, dead code, security, secrets,
+# hygiene) run on every commit. Slow checks (package audit, unit tests) run
+# on push.
+
+exclude: '^(data/|screenshots/|\.streamlit/)'
+
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  # ---------------------------------------------------------------- hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: detect-private-key
+
+  # -------------------------------------------------- lint + format (ruff)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+        types: [python]
+      - id: ruff-format
+        types: [python]
+
+  # --------------------------------------------------------- type check
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        args: [--config-file, pyproject.toml]
+        files: ^(app\.py|utils/)
+        additional_dependencies: [types-requests]
+
+  # --------------------------------------------------- security (bandit)
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.0
+    hooks:
+      - id: bandit
+        args: [-c, pyproject.toml]
+        additional_dependencies: ["bandit[toml]"]
+
+  # ---------------------------------------------------- dead code (vulture)
+  - repo: https://github.com/jendrikseipp/vulture
+    rev: v2.14
+    hooks:
+      - id: vulture
+        args: [app.py, utils, --min-confidence, '80']
+        pass_filenames: false
+
+  # ---------------------------------------------------------- secret scan
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  # ===================================================================
+  #  Slow checks — pre-push only
+  # ===================================================================
+  - repo: local
+    hooks:
+      # Dependency vulnerability audit.
+      - id: pip-audit
+        name: pip-audit (requirements.txt)
+        entry: bash -c 'python -m pip_audit -r requirements.txt'
+        language: python
+        additional_dependencies: [pip-audit]
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      # Unit tests. Passes cleanly if no tests exist yet (pytest exit code 5).
+      - id: pytest
+        name: pytest (unit tests)
+        entry: bash -c 'python -m pytest -q; ec=$?; if [ $ec -eq 5 ]; then echo "no tests collected — skipping"; exit 0; fi; exit $ec'
+        language: python
+        additional_dependencies: [pytest]
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

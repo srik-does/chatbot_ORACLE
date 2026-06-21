@@ -71,8 +71,7 @@ def load_url(url, timeout=20):
     resp.raise_for_status()
 
     soup = BeautifulSoup(resp.text, "html.parser")
-    for tag in soup(["script", "style", "noscript", "header",
-                     "footer", "nav", "form", "aside"]):
+    for tag in soup(["script", "style", "noscript", "header", "footer", "nav", "form", "aside"]):
         tag.decompose()
 
     text = soup.get_text(separator="\n")
@@ -90,8 +89,8 @@ def load_text(raw_text):
 def _clean_text(text):
     """Collapse excessive whitespace and tidy up the text."""
     text = text.replace("\r", "\n")
-    text = re.sub(r"\n{3,}", "\n\n", text)   # at most one blank line
-    text = re.sub(r"[ \t]{2,}", " ", text)   # collapse runs of spaces
+    text = re.sub(r"\n{3,}", "\n\n", text)  # at most one blank line
+    text = re.sub(r"[ \t]{2,}", " ", text)  # collapse runs of spaces
     return text.strip()
 
 
@@ -127,7 +126,7 @@ def chunk_text(text, chunk_size=220, overlap=40):
 
     chunks = []
     for start in range(0, len(words), step):
-        window = words[start:start + chunk_size]
+        window = words[start : start + chunk_size]
         if window:
             chunks.append(" ".join(window))
         if start + chunk_size >= len(words):

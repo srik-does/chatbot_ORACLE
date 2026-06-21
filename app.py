@@ -13,8 +13,9 @@ import os
 
 import streamlit as st
 
+from utils.embedder import DEFAULT_MODEL as EMBED_MODEL
+from utils.embedder import Embedder
 from utils.loader import chunk_text, load_pdf, load_text, load_url
-from utils.embedder import Embedder, DEFAULT_MODEL as EMBED_MODEL
 from utils.retriever import Retriever
 
 # --------------------------------------------------------------------------- #
@@ -133,7 +134,7 @@ def stream_answer(client, model, temperature, max_tokens, history, context, ques
     )
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages.extend(history)                       # prior turns for follow-ups
+    messages.extend(history)  # prior turns for follow-ups
     messages.append({"role": "user", "content": user_block})
 
     stream = client.chat.completions.create(
@@ -180,7 +181,11 @@ with st.sidebar:
     # --- Generation controls --------------------------------------------- #
     st.subheader("Generation")
     temperature = st.slider(
-        "Temperature", 0.0, 2.0, 0.30, 0.05,
+        "Temperature",
+        0.0,
+        2.0,
+        0.30,
+        0.05,
         help="Lower = focused and factual. Higher = more creative / varied.",
     )
     max_tokens = st.slider("Max answer tokens", 256, 8192, 1024, 64)
@@ -188,7 +193,10 @@ with st.sidebar:
     # --- Retrieval controls ---------------------------------------------- #
     st.subheader("Retrieval")
     top_k = st.slider(
-        "Chunks to retrieve (top-k)", 1, 12, 4,
+        "Chunks to retrieve (top-k)",
+        1,
+        12,
+        4,
         help="How many of the most relevant chunks are fed to the model.",
     )
     with st.expander("Advanced — chunking"):
@@ -212,7 +220,9 @@ st.subheader("📚 Build Oracle's knowledge")
 tab_text, tab_pdf, tab_url = st.tabs(["✏️ Text", "📄 PDF", "🔗 Link"])
 
 with tab_text:
-    raw = st.text_area("Paste any text", height=160, placeholder="Paste notes, an article, documentation…")
+    raw = st.text_area(
+        "Paste any text", height=160, placeholder="Paste notes, an article, documentation…"
+    )
     if st.button("Add text", key="add_text"):
         if raw.strip():
             n = ingest(load_text(raw), "Pasted text", chunk_size, overlap)
@@ -221,9 +231,7 @@ with tab_text:
             st.warning("Nothing to add — the text box is empty.")
 
 with tab_pdf:
-    uploaded = st.file_uploader(
-        "Upload one or more PDFs", type=["pdf"], accept_multiple_files=True
-    )
+    uploaded = st.file_uploader("Upload one or more PDFs", type=["pdf"], accept_multiple_files=True)
     if st.button("Add PDF(s)", key="add_pdf"):
         if uploaded:
             total = 0
@@ -313,20 +321,16 @@ if question:
     context = build_context(results)
 
     # Prior turns (exclude the question we just appended)
-    history = [
-        {"role": m["role"], "content": m["content"]}
-        for m in st.session_state.messages[:-1]
-    ]
+    history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.messages[:-1]]
 
     # Generate
     with st.chat_message("assistant", avatar="🔮"):
         try:
             from groq import Groq  # imported here so the app loads even if absent
+
             client = Groq(api_key=api_key)
             answer = st.write_stream(
-                stream_answer(
-                    client, model, temperature, max_tokens, history, context, question
-                )
+                stream_answer(client, model, temperature, max_tokens, history, context, question)
             )
         except Exception as exc:  # noqa: BLE001
             answer = f"❌ Groq request failed: {exc}"
@@ -342,6 +346,4 @@ if question:
                     )
                     st.caption(s["chunk"][:500] + ("…" if len(s["chunk"]) > 500 else ""))
 
-    st.session_state.messages.append(
-        {"role": "assistant", "content": answer, "sources": results}
-    )
+    st.session_state.messages.append({"role": "assistant", "content": answer, "sources": results})

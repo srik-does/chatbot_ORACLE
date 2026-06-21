@@ -20,9 +20,9 @@ class Retriever:
     """An in-memory store of chunks + embeddings supporting top-k search."""
 
     def __init__(self):
-        self.chunks = []          # list[str]
-        self.sources = []         # list[str] – where each chunk came from
-        self.embeddings = None    # np.ndarray of shape (n, dim) or None
+        self.chunks = []  # list[str]
+        self.sources = []  # list[str] – where each chunk came from
+        self.embeddings = None  # np.ndarray of shape (n, dim) or None
 
     # ------------------------------------------------------------------ #
     #  Mutation
@@ -70,7 +70,7 @@ class Retriever:
 
     def source_summary(self):
         """Return ``{source: chunk_count}`` for display in the UI."""
-        summary = {}
+        summary: dict[str, int] = {}
         for src in self.sources:
             summary[src] = summary.get(src, 0) + 1
         return summary

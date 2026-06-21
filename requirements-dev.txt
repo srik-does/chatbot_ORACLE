@@ -1,0 +1,14 @@
+# Development & CI tooling for Oracle.
+# Runtime deps live in requirements.txt. Install with:
+#   pip install -r requirements-dev.txt
+#
+# These mirror the checks enforced by .pre-commit-config.yaml so the same
+# checks can be run manually or in CI.
+
+ruff>=0.8           # lint + format
+mypy>=1.13          # static type checking
+bandit[toml]>=1.8   # security static analysis
+vulture>=2.14       # dead-code detection
+pip-audit>=2.7      # dependency vulnerability audit
+pytest>=8.2         # unit tests
+pre-commit>=4.0     # hook runner
