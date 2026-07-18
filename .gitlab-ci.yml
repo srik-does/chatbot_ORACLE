@@ -1,0 +1,116 @@
+# Oracle RAG chatbot — GitLab CI
+#
+# CPU-only, offline-friendly. Every job runs on a pinned python:3.12-slim image
+# and self-installs its tool with pip, so the pipeline is reproducible on any
+# Docker-executor runner regardless of what the host has preloaded. The project
+# is pip/requirements based (no pyproject.toml), so tools use sensible defaults.
+#
+# Checks (all gate the pipeline unless marked advisory):
+#   format     → ruff format --check          (consistent code style)
+#   lint       → ruff check                    (anti-patterns / best practices)
+#   type_check → mypy --ignore-missing-imports (type safety)
+#   bandit     → bandit -r                      (SAST — unsafe patterns)
+#   gitleaks   → gitleaks detect                (no committed secrets)
+#   pip-audit  → pip-audit (advisory)           (vulnerable dependencies)
+#   deadcode   → vulture                        (unused code / imports)
+#   build      → py_compile                     (project compiles cleanly)
+
+default:
+  image: python:3.12-slim
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+# Build merge requests, the default branch, and tags; suppress duplicate
+# branch pipelines while an MR is open.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+cache:
+  key: "pip-$CI_COMMIT_REF_SLUG"
+  paths:
+    - .cache/pip
+
+stages:
+  - format
+  - lint
+  - type_check
+  - security
+  - deadcode
+  - build
+
+# --- format ------------------------------------------------------------------
+format:
+  stage: format
+  before_script:
+    - pip install --quiet ruff
+  script:
+    - ruff format --check --diff .
+
+# --- lint --------------------------------------------------------------------
+lint:
+  stage: lint
+  before_script:
+    - pip install --quiet ruff
+  script:
+    - ruff check .
+
+# --- type_check --------------------------------------------------------------
+type_check:
+  stage: type_check
+  before_script:
+    - pip install --quiet mypy
+  script:
+    # Third-party libs (streamlit, groq, fastembed, ...) ship without stubs and
+    # aren't installed here, so ignore missing imports and type our own code.
+    - mypy app.py utils --ignore-missing-imports
+
+# --- security ----------------------------------------------------------------
+bandit:
+  stage: security
+  before_script:
+    - pip install --quiet bandit
+  script:
+    # -ll → fail only on MEDIUM+ severity; benign Low findings (e.g. an
+    # intentional try/except/pass around optional secrets) don't gate.
+    - bandit -q -r app.py utils -ll
+
+gitleaks:
+  stage: security
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  before_script: []
+  script:
+    - gitleaks detect --source . --redact --verbose
+
+pip-audit:
+  stage: security
+  # Advisory: a new CVE in a pinned dep shouldn't block unrelated MRs. Review
+  # the job log and bump deps when it flags something.
+  allow_failure: true
+  before_script:
+    - pip install --quiet pip-audit
+  script:
+    - pip-audit -r requirements.txt
+
+# --- deadcode ----------------------------------------------------------------
+deadcode:
+  stage: deadcode
+  before_script:
+    - pip install --quiet vulture
+  script:
+    - vulture app.py utils --min-confidence 80
+
+# --- build -------------------------------------------------------------------
+build:
+  stage: build
+  script:
+    - python -m compileall -q app.py utils

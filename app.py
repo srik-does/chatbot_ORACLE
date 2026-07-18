@@ -133,7 +133,7 @@ def stream_answer(client, model, temperature, max_tokens, history, context, ques
     )
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages.extend(history)                       # prior turns for follow-ups
+    messages.extend(history)  # prior turns for follow-ups
     messages.append({"role": "user", "content": user_block})
 
     stream = client.chat.completions.create(
@@ -180,7 +180,11 @@ with st.sidebar:
     # --- Generation controls --------------------------------------------- #
     st.subheader("Generation")
     temperature = st.slider(
-        "Temperature", 0.0, 2.0, 0.30, 0.05,
+        "Temperature",
+        0.0,
+        2.0,
+        0.30,
+        0.05,
         help="Lower = focused and factual. Higher = more creative / varied.",
     )
     max_tokens = st.slider("Max answer tokens", 256, 8192, 1024, 64)
@@ -188,7 +192,10 @@ with st.sidebar:
     # --- Retrieval controls ---------------------------------------------- #
     st.subheader("Retrieval")
     top_k = st.slider(
-        "Chunks to retrieve (top-k)", 1, 12, 4,
+        "Chunks to retrieve (top-k)",
+        1,
+        12,
+        4,
         help="How many of the most relevant chunks are fed to the model.",
     )
     with st.expander("Advanced — chunking"):
@@ -212,7 +219,11 @@ st.subheader("📚 Build Oracle's knowledge")
 tab_text, tab_pdf, tab_url = st.tabs(["✏️ Text", "📄 PDF", "🔗 Link"])
 
 with tab_text:
-    raw = st.text_area("Paste any text", height=160, placeholder="Paste notes, an article, documentation…")
+    raw = st.text_area(
+        "Paste any text",
+        height=160,
+        placeholder="Paste notes, an article, documentation…",
+    )
     if st.button("Add text", key="add_text"):
         if raw.strip():
             n = ingest(load_text(raw), "Pasted text", chunk_size, overlap)
@@ -277,7 +288,9 @@ st.subheader("💬 Ask Oracle")
 
 # Replay history
 for msg in st.session_state.messages:
-    with st.chat_message(msg["role"], avatar="🔮" if msg["role"] == "assistant" else None):
+    with st.chat_message(
+        msg["role"], avatar="🔮" if msg["role"] == "assistant" else None
+    ):
         st.markdown(msg["content"])
         if msg.get("sources"):
             with st.expander("Sources used"):
@@ -287,7 +300,9 @@ for msg in st.session_state.messages:
                         f"<span class='src-score'>· similarity {s['score']:.2f}</span>",
                         unsafe_allow_html=True,
                     )
-                    st.caption(s["chunk"][:500] + ("…" if len(s["chunk"]) > 500 else ""))
+                    st.caption(
+                        s["chunk"][:500] + ("…" if len(s["chunk"]) > 500 else "")
+                    )
 
 question = st.chat_input("Ask a question about your documents…")
 
@@ -322,6 +337,7 @@ if question:
     with st.chat_message("assistant", avatar="🔮"):
         try:
             from groq import Groq  # imported here so the app loads even if absent
+
             client = Groq(api_key=api_key)
             answer = st.write_stream(
                 stream_answer(
@@ -340,7 +356,9 @@ if question:
                         f"<span class='src-score'>· similarity {s['score']:.2f}</span>",
                         unsafe_allow_html=True,
                     )
-                    st.caption(s["chunk"][:500] + ("…" if len(s["chunk"]) > 500 else ""))
+                    st.caption(
+                        s["chunk"][:500] + ("…" if len(s["chunk"]) > 500 else "")
+                    )
 
     st.session_state.messages.append(
         {"role": "assistant", "content": answer, "sources": results}
